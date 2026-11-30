@@ -33,6 +33,11 @@ export default function AccountMenu({ compact, ...props }) {
             <MenuItem as={NextLink} href="/account" bg="surface" _hover={{ bg: 'subtle' }} _focus={{ bg: 'subtle' }}>
               Saved places and account
             </MenuItem>
+            {user.admin && (
+              <MenuItem as={NextLink} href="/admin" bg="surface" _hover={{ bg: 'subtle' }} _focus={{ bg: 'subtle' }}>
+                Reports
+              </MenuItem>
+            )}
           </MenuGroup>
           <MenuDivider />
           <MenuItem onClick={() => signOut({ redirect: false })} bg="surface" _hover={{ bg: 'subtle' }} _focus={{ bg: 'subtle' }}>

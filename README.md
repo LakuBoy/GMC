@@ -20,7 +20,21 @@ npm run dev -- -p 3100         # http://localhost:3100
   Google works there.
 - Signed-in visitors can save places, write one review per place, report reviews, answer "is it still
   there?" and vote on local facts. Guests can read everything.
-- A review is hidden after 3 people report it. There is no admin screen for reviewing reports yet.
+- A review or photo is hidden after 3 people report it.
+- `/admin` lists reported reviews and photos, to remove them or keep them and clear their reports. It is only for
+  the emails in `ADMIN_EMAILS`; the server returns "not found" to everyone else. Removing content does not block
+  its author.
+- `/admin` can also delete stored photo files that no review uses (over an hour old). It trusts the current
+  database, so give every database its own Blob store. Sharing one between local and live databases would let
+  cleanup in one delete the other's photos.
+- Reviews can have up to 3 photos. The browser makes them smaller; the server accepts only JPEG, PNG and WebP,
+  and saves a new JPEG (longest side 1600 px, plus a 320 px preview) without location or other hidden details.
+- Photo files are in a public Vercel Blob store: hiding a photo does not disable its direct address. Removing a
+  photo, review or account deletes the files first; if that fails, nothing is deleted and the person can retry.
+- To set up photos, create a public Blob store, connect it to the Vercel project (including Development), then run
+  `npx vercel env pull .env.local`. Without these settings the app works and the photo button is hidden.
+  Each photo uses two uploads. Check the plan's storage and upload limits; the Hobby plan is for personal or
+  non-commercial use only.
 - Reviews show a chosen name or "First L.", never the email address.
 - `/account` has saved places, the display name and account deletion (which removes all their data).
 - API routes share one wrapper (`lib/server/api.js`): same-origin check, sign-in, Zod validation and

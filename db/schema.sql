@@ -105,3 +105,31 @@ create table if not exists rate_events (
   at timestamptz not null default now()
 );
 create index if not exists rate_events_lookup on rate_events (user_id, action, at);
+
+-- Review photos. The files live in Vercel Blob and must be deleted there before these rows go.
+-- slot limits a review to 3 photos even when uploads arrive at the same time.
+create table if not exists review_photos (
+  id serial primary key,
+  review_id integer not null references reviews(id) on delete cascade,
+  slot smallint not null check (slot between 1 and 3),
+  url text not null,
+  thumb_url text not null,
+  width integer not null,
+  height integer not null,
+  sha256 text not null,
+  created_at timestamptz not null default now(),
+  unique (review_id, slot),
+  unique (review_id, sha256)
+);
+
+-- Reports are against (author, place, image), so uploading the same file again does not clear them.
+create table if not exists photo_reports (
+  reporter_id integer not null references users(id) on delete cascade,
+  author_id integer not null references users(id) on delete cascade,
+  place_id text not null,
+  sha256 text not null,
+  reason text not null,
+  created_at timestamptz not null default now(),
+  primary key (reporter_id, author_id, place_id, sha256)
+);
+create index if not exists photo_reports_target on photo_reports (author_id, place_id, sha256);

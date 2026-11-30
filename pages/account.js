@@ -107,7 +107,7 @@ export default function Account() {
             <AlertDialogContent mx={4} bg="surface">
               <AlertDialogHeader>Delete your account?</AlertDialogHeader>
               <AlertDialogBody>
-                This removes your saved places, reviews, confirmations and votes. It cannot be undone.
+                This removes your saved places, reviews, photos, confirmations and votes. It cannot be undone.
               </AlertDialogBody>
               <AlertDialogFooter gap={2}>
                 <Button ref={cancelRef} onClick={dialog.onClose} variant="ghost">Keep account</Button>

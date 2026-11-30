@@ -1,12 +1,11 @@
-import {
-  Alert, AlertDescription, AlertIcon, Box, Button, Flex, Menu, MenuButton, MenuItem, MenuList, Portal, Skeleton,
-  Text, Textarea, useToast,
-} from '@chakra-ui/react';
+import { Alert, AlertDescription, AlertIcon, Box, Button, Flex, Skeleton, Text, Textarea, useToast } from '@chakra-ui/react';
 import { signIn, useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { IoStar, IoStarOutline } from 'react-icons/io5';
-import { LOCAL_FACTS, REPORT_REASONS, timeAgo } from '../lib/community';
-import { api, usePlaceCommunity } from '../lib/community-client';
+import { LOCAL_FACTS, timeAgo } from '../lib/community';
+import { api, uploadPhoto, usePlaceCommunity } from '../lib/community-client';
+import { AddPhoto, PhotoStrip } from './photos';
+import ReportMenu from './ReportMenu';
 
 export function Stars({ value, size = '14px' }) {
   return (
@@ -76,14 +75,17 @@ function ReviewForm({ mine, busy, onSave, onDelete }) {
         aria-label="Your review" placeholder="What should other visitors know? (optional)" borderColor="line"
       />
       <Flex gap={2} mt={2}>
-        <Button type="submit" size="sm" isDisabled={!rating} isLoading={busy}>{mine ? 'Update review' : 'Post review'}</Button>
+        <Button type="submit" size="sm" isDisabled={!rating} aria-describedby={rating ? undefined : 'rating-hint'} isLoading={busy}>{mine ? 'Update review' : 'Post review'}</Button>
         {mine && <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
       </Flex>
+      {!rating && (
+        <Text id="rating-hint" fontSize="xs" color="muted" mt={1}>Choose a star rating to post your review.</Text>
+      )}
     </Box>
   );
 }
 
-function Review({ review, onReport }) {
+function Review({ review, busy, onReport, onRemovePhoto, onReportPhoto }) {
   return (
     <Box py={3} borderTopWidth="1px" borderColor="line">
       <Flex justify="space-between" gap={2} align="center">
@@ -92,26 +94,14 @@ function Review({ review, onReport }) {
           <Stars value={review.rating} />
           <Text fontSize="xs" color="faint">{timeAgo(review.updatedAt)}</Text>
         </Flex>
-        {!review.mine && (
-          <Menu placement="bottom-end">
-            <MenuButton as={Button} size="xs" variant="ghost" color="muted">Report</MenuButton>
-            <Portal>
-              <MenuList zIndex={1500} bg="surface" borderColor="line" fontSize="sm">
-                {REPORT_REASONS.map((r) => (
-                  <MenuItem
-                    key={r.id} onClick={() => onReport(review.id, r.id)} bg="surface"
-                    _hover={{ bg: 'subtle' }} _focus={{ bg: 'subtle' }}
-                  >
-                    {r.label}
-                  </MenuItem>
-                ))}
-              </MenuList>
-            </Portal>
-          </Menu>
-        )}
+        {!review.mine && <ReportMenu label="Report review" onReport={(reason) => onReport(review.id, reason)} />}
       </Flex>
       {/* Review text comes from other people: React renders it as plain text. */}
       {review.body && <Text fontSize="sm" mt={1} whiteSpace="pre-wrap" wordBreak="break-word" dir="auto">{review.body}</Text>}
+      <PhotoStrip
+        photos={review.photos} mine={review.mine} author={review.author} busy={busy}
+        onRemove={onRemovePhoto} onReport={onReportPhoto}
+      />
       {review.hidden && (
         <Text fontSize="xs" color="muted" mt={1}>Hidden from others after several reports.</Text>
       )}
@@ -142,14 +132,14 @@ export default function CommunitySection({ place, onChanged }) {
   const facts = LOCAL_FACTS.filter((f) => !f.only || f.only.includes(place.category));
 
   // Guests are sent to sign in; they come back to this place's page.
-  async function act(key, url, method, body, done) {
+  async function run(key, task, done) {
     if (!session) {
       signIn(undefined, { callbackUrl: `/place/${place.id.replace('/', '-')}` });
       return;
     }
     setBusy(key);
     try {
-      await api(url, method, body);
+      await task();
       reload();
       onChanged?.();
       if (done) toast({ title: done, status: 'success', duration: 2500, position: 'top' });
@@ -159,6 +149,8 @@ export default function CommunitySection({ place, onChanged }) {
       setBusy(null);
     }
   }
+
+  const act = (key, url, method, body, done) => run(key, () => api(url, method, body), done);
 
   const confirm = (status) => act(
     `confirm-${status}`, '/api/community/confirm', 'PUT',
@@ -245,9 +237,20 @@ export default function CommunitySection({ place, onChanged }) {
           </Button>
         )}
 
+        {myReview && data.photosEnabled && (
+          <AddPhoto
+            count={myReview.photos.length} busy={busy === 'add-photo'}
+            onPick={(file) => run('add-photo', () => uploadPhoto(place.id, file), 'Photo added')}
+          />
+        )}
+
         {reviews.map((r) => (
           <Review
-            key={r.id} review={r}
+            key={r.id} review={r} busy={busy}
+            onRemovePhoto={(photoId) => act(`photo-${photoId}`, '/api/community/photo', 'DELETE', { photoId }, 'Photo removed')}
+            onReportPhoto={(photoId, reason) => act(
+              'report', '/api/community/report-photo', 'POST', { photoId, reason }, 'Thank you. The photo is now hidden for you.',
+            )}
             onReport={(reviewId, reason) => act(
               'report', '/api/community/report', 'POST', { reviewId, reason }, 'Thank you. The review is now hidden for you.',
             )}

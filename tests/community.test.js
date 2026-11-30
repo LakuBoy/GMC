@@ -1,6 +1,9 @@
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { confirmedFacts, publicName, schemas, timeAgo } from '../lib/community.js';
-import { fetchWithRetry, sameOrigin } from '../lib/server/http.js';
+import { findOrphans, isAdminEmail } from '../lib/server/admin-rules.js';
+import { fetchWithRetry, readBody, sameOrigin } from '../lib/server/http.js';
+import { cleanImage, isAllowedImage } from '../lib/server/photos.js';
 
 const ok = (schema, v) => schema.safeParse(v).success;
 
@@ -32,6 +35,67 @@ describe('request rules', () => {
     for (const displayName of ['a', 'me@example.com', '<b>x</b>']) {
       expect(ok(schemas.profile, { displayName })).toBe(false);
     }
+  });
+});
+
+describe('photos', () => {
+  const picture = (width, height) => sharp({ create: { width, height, channels: 3, background: '#2a7f7f' } });
+
+  it('removes location and other hidden details', async () => {
+    const original = await picture(800, 600).jpeg()
+      .withExif({ IFD0: { Make: 'SecretCam' }, IFD3: { GPSLatitudeRef: 'N' } }).toBuffer();
+    expect((await sharp(original).metadata()).exif).toBeTruthy();
+    expect(original.includes('SecretCam')).toBe(true);
+    const out = await cleanImage(original);
+    for (const file of [out.full, out.thumb]) {
+      expect((await sharp(file).metadata()).exif).toBeUndefined();
+      expect(file.includes('SecretCam')).toBe(false);
+    }
+  });
+  it('makes large photos smaller and turns them the right way up', async () => {
+    const sideways = await picture(3200, 1600).jpeg().withMetadata({ orientation: 6 }).toBuffer();
+    const out = await cleanImage(sideways);
+    expect([out.width, out.height]).toEqual([800, 1600]);
+    const thumb = await sharp(out.thumb).metadata();
+    expect([thumb.width, thumb.height]).toEqual([160, 320]);
+  });
+  it('accepts PNG and WebP and saves them as JPEG', async () => {
+    for (const input of [await picture(50, 40).png().toBuffer(), await picture(50, 40).webp().toBuffer()]) {
+      expect((await sharp((await cleanImage(input)).full).metadata()).format).toBe('jpeg');
+    }
+  });
+  it('refuses other files, including ones that only look like images', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+    expect(isAllowedImage(svg)).toBe(false);
+    await expect(cleanImage(svg)).rejects.toMatchObject({ status: 415 });
+    await expect(cleanImage(Buffer.from('hello, not a photo'))).rejects.toMatchObject({ status: 415 });
+    const broken = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(100, 7)]);
+    await expect(cleanImage(broken)).rejects.toMatchObject({ status: 400 });
+  });
+  it('stops reading an upload that is too large', async () => {
+    async function* stream() { yield Buffer.alloc(600); yield Buffer.alloc(600); }
+    await expect(readBody(stream(), 1000)).rejects.toMatchObject({ status: 413 });
+    await expect(readBody(stream(), 2000)).resolves.toHaveLength(1200);
+  });
+});
+
+describe('admin rules', () => {
+  it('lets in only listed emails, and nobody when the list is empty', () => {
+    expect(isAdminEmail('Boss@Example.com', 'a@example.com, boss@example.com')).toBe(true);
+    expect(isAdminEmail('boss@example.co', 'boss@example.com')).toBe(false);
+    for (const list of ['', undefined, ',', ' , ']) {
+      expect(isAdminEmail('boss@example.com', list ?? '')).toBe(false);
+      expect(isAdminEmail('', list ?? '')).toBe(false);
+    }
+  });
+  it('treats only old files that no row uses as unused', () => {
+    const now = Date.parse('2026-11-30T12:00:00Z');
+    const files = [
+      { url: 'used', uploadedAt: '2026-11-01T00:00:00Z' },
+      { url: 'old', uploadedAt: '2026-11-30T10:00:00Z' },
+      { url: 'new', uploadedAt: new Date('2026-11-30T11:30:00Z') },
+    ];
+    expect(findOrphans(files, ['used'], now).map((f) => f.url)).toEqual(['old']);
   });
 });
 

@@ -2,13 +2,14 @@ import { HIDE_AFTER_REPORTS, publicName, schemas } from '../../../lib/community'
 import { parse, route } from '../../../lib/server/api';
 import { summariesFor } from '../../../lib/server/community';
 import { sql } from '../../../lib/server/db';
+import { photosEnabled } from '../../../lib/server/photos';
 
 // GET /api/community/place?id=node/1 : everything for one place, plus the viewer's own answers.
 export default route({
   GET: async ({ req, user }) => {
     const { id } = parse(schemas.placeId, req.query);
     const viewer = user?.id ?? 0;
-    const [summaries, reviews, myCheck, myVotes] = await Promise.all([
+    const [summaries, reviews, myCheck, myVotes, photos] = await Promise.all([
       summariesFor([id]),
       sql`
         select r.id, r.user_id, r.rating, r.body, r.updated_at, u.name, u.display_name,
@@ -22,9 +23,33 @@ export default route({
         limit 100`,
       sql`select status from confirmations where user_id = ${viewer} and place_id = ${id}`,
       sql`select fact, value from fact_votes where user_id = ${viewer} and place_id = ${id}`,
+      sql`
+        select p.id, p.review_id, p.url, p.thumb_url, p.width, p.height,
+          (select count(*)::int from photo_reports x
+           where x.author_id = r.user_id and x.place_id = r.place_id and x.sha256 = p.sha256) as reports,
+          exists (select 1 from photo_reports x
+                  where x.author_id = r.user_id and x.place_id = r.place_id and x.sha256 = p.sha256
+                    and x.reporter_id = ${viewer}) as reported
+        from review_photos p join reviews r on r.id = p.review_id
+        where r.place_id = ${id}
+        order by p.created_at, p.id`,
     ]);
 
+    // The same rule as for reviews: hidden photos are only sent to their author.
+    const photosOf = (review) => photos
+      .filter((p) => p.review_id === review.id
+        && (review.user_id === viewer || (p.reports < HIDE_AFTER_REPORTS && !p.reported)))
+      .map((p) => ({
+        id: p.id,
+        url: p.url,
+        thumbUrl: p.thumb_url,
+        width: p.width,
+        height: p.height,
+        hidden: p.reports >= HIDE_AFTER_REPORTS,
+      }));
+
     return {
+      photosEnabled: photosEnabled(),
       summary: summaries[id] || null,
       // Hidden reviews are only sent to their author. Reporters no longer see what they reported.
       reviews: reviews
@@ -37,6 +62,7 @@ export default route({
           body: r.body,
           updatedAt: r.updated_at,
           hidden: r.reports >= HIDE_AFTER_REPORTS,
+          photos: photosOf(r),
         })),
       mine: {
         status: myCheck[0]?.status || null,
