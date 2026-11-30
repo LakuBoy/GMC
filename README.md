@@ -36,6 +36,10 @@ npm run dev -- -p 3100         # http://localhost:3100
   Each photo uses two uploads. Check the plan's storage and upload limits; the Hobby plan is for personal or
   non-commercial use only.
 - Reviews show a chosen name or "First L.", never the email address.
+- Google's sign-in tokens are not saved (`lib/server/accounts.js`).
+- `/privacy` describes what is stored and where data goes. Set `NEXT_PUBLIC_OPERATOR_NAME` and
+  `NEXT_PUBLIC_PRIVACY_EMAIL` (both public). Update the page in the same change as any new stored data,
+  outside service, cookie or tracking. It has not had a legal review.
 - `/account` has saved places, the display name and account deletion (which removes all their data).
 - API routes share one wrapper (`lib/server/api.js`): same-origin check, sign-in, Zod validation and
   per-user rate limits. Rules shared with the browser are in `lib/community.js`.

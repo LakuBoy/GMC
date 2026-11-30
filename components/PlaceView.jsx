@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { openStatus } from '../lib/hours';
 import { parseCharge } from '../lib/money';
 import { FEATURES, OpenBadge, Price, RatesCredit } from './badges';
+import PrivacyLink from './PrivacyLink';
 import CommunitySection from './community';
 import { SaveButton } from './Favorites';
 import { CategoryIcon, metaOf } from './icons';
@@ -174,6 +175,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
             OpenStreetMap contributors
           </Link>
         </Text>
+        <PrivacyLink mt={1} />
       </Box>
     </Box>
   );

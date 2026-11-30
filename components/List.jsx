@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import EmptyState from './EmptyState';
 import { LOCAL_FACTS } from '../lib/community';
 import { FEATURES, RatesCredit } from './badges';
+import PrivacyLink from './PrivacyLink';
 import PlaceCard from './PlaceCard';
 
 const NAMES = { restaurants: 'restaurants and cafes', hotels: 'hotels and guest houses', attractions: 'attractions' };
@@ -107,6 +108,7 @@ export default function List({
           </div>
         ))}
         {places.length > 0 && <Box pt={1}><RatesCredit /></Box>}
+        <PrivacyLink />
       </Flex>
     </Flex>
   );

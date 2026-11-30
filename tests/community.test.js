@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { confirmedFacts, publicName, schemas, timeAgo } from '../lib/community.js';
+import { withoutTokens } from '../lib/server/accounts.js';
 import { findOrphans, isAdminEmail } from '../lib/server/admin-rules.js';
 import { fetchWithRetry, readBody, sameOrigin } from '../lib/server/http.js';
 import { cleanImage, isAllowedImage } from '../lib/server/photos.js';
@@ -76,6 +77,22 @@ describe('photos', () => {
     async function* stream() { yield Buffer.alloc(600); yield Buffer.alloc(600); }
     await expect(readBody(stream(), 1000)).rejects.toMatchObject({ status: 413 });
     await expect(readBody(stream(), 2000)).resolves.toHaveLength(1200);
+  });
+});
+
+describe('withoutTokens', () => {
+  it('saves who the account belongs to, but none of the tokens', () => {
+    let saved;
+    const adapter = withoutTokens({ linkAccount: (a) => { saved = a; }, getUser: 'kept' });
+    adapter.linkAccount({
+      userId: 1, provider: 'google', type: 'oauth', providerAccountId: 'abc', access_token: 'secret-a',
+      refresh_token: 'secret-r', id_token: 'secret-i', session_state: 'secret-s', expires_at: 99,
+      scope: 'openid email', token_type: 'Bearer', something_new: 'secret-n',
+    });
+    expect(saved).toMatchObject({ userId: 1, provider: 'google', type: 'oauth', providerAccountId: 'abc' });
+    expect(JSON.stringify(saved)).not.toContain('secret');
+    expect(saved).toMatchObject({ access_token: null, refresh_token: null, id_token: null });
+    expect(adapter.getUser).toBe('kept');
   });
 });
 

@@ -3,6 +3,7 @@ import NextLink from 'next/link';
 import { BiArrowBack } from 'react-icons/bi';
 import ColorModeToggle from './ColorModeToggle';
 import { Logo } from './icons';
+import PrivacyLink from './PrivacyLink';
 
 // Header and column for the pages that are not the map.
 export default function PageShell({ children, right }) {
@@ -17,6 +18,7 @@ export default function PageShell({ children, right }) {
       <Flex as="main" direction="column" gap={4} width="full" maxW="560px" mx="auto" px={4} py={6}>
         {children}
       </Flex>
+      <PrivacyLink as="footer" textAlign="center" mt="auto" py={4} />
     </Flex>
   );
 }
