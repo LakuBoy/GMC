@@ -1,6 +1,6 @@
 // Coverage test: how many well-known Kampala places does Foursquare know, and with what data?
-// Run:  node --env-file=.env.local scripts/foursquare-spike.mjs
-import { foursquare } from '../lib/providers/foursquare.js';
+// Run:  node --env-file=.env.local scripts/foursquare-spike.mjs   (Node 22.18 or newer)
+import { foursquare } from '../lib/providers/foursquare.ts';
 
 const VENUES = [
   ['Protea Hotel Kampala', 0.3288, 32.5879], ['Serena Hotel Kampala', 0.3191, 32.5922],
