@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { confirmedFacts, publicName, schemas, timeAgo } from '../lib/community.js';
+import { aspectsFor, aspectsOf, confirmedFacts, publicName, schemas, timeAgo } from '../lib/community.js';
 import { withoutTokens } from '../lib/server/accounts.js';
 import { findOrphans, isAdminEmail } from '../lib/server/admin-rules.js';
 import { fetchWithRetry, readBody, sameOrigin } from '../lib/server/http.js';
@@ -173,5 +173,38 @@ describe('fetchWithRetry', () => {
     const f = failing('ECONNRESET', 1);
     await expect(fetchWithRetry('u', {}, { send: f.send, delayMs: 1 })).rejects.toThrow('fetch failed');
     expect(f.calls()).toBe(1);
+  });
+});
+
+describe('detail ratings', () => {
+  const review = (aspects) => schemas.review.safeParse({ placeId: 'node/1', rating: 4, aspects });
+  it('are optional, between 1 and 5, and only the known ones are kept', () => {
+    expect(review(undefined).data.aspects).toEqual({});
+    expect(review({ service: 5, food: null }).data.aspects).toEqual({ service: 5, food: null });
+    expect(review({ vibes: 5 }).data.aspects).toEqual({});
+    for (const value of [0, 6, 2.5, '4']) expect(review({ value }).success).toBe(false);
+  });
+  it('offers food only where food is likely', () => {
+    const ids = (category) => aspectsFor(category).map((a) => a.id);
+    expect(ids('restaurants')).toEqual(['service', 'food', 'value', 'cleanliness']);
+    expect(ids('hotels')).toEqual(['service', 'food', 'value', 'cleanliness']);
+    expect(ids('attractions')).toEqual(['service', 'value', 'cleanliness']);
+  });
+  it('leaves out ratings that were not given', () => {
+    expect(aspectsOf({ service_rating: 3, food_rating: null, value_rating: 5, cleanliness_rating: null }))
+      .toEqual({ service: 3, value: 5 });
+  });
+});
+
+describe('list rules', () => {
+  it('needs a short name', () => {
+    expect(schemas.newList.parse({ name: '  Kampala weekend ' }).name).toBe('Kampala weekend');
+    for (const name of ['', '   ', 'x'.repeat(61), 7]) expect(ok(schemas.newList, { name })).toBe(false);
+  });
+  it('accepts only whole list ids and real places', () => {
+    expect(ok(schemas.listById, { listId: 3 })).toBe(true);
+    for (const listId of [0, -1, 1.5, '3', 2147483648]) expect(ok(schemas.listById, { listId })).toBe(false);
+    expect(ok(schemas.removeFromList, { listId: 1, placeId: 'user/1' })).toBe(false);
+    expect(ok(schemas.addToList, { listId: 1, place: { placeId: 'node/1' } })).toBe(false);
   });
 });

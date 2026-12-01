@@ -2,7 +2,7 @@ import { Alert, AlertDescription, AlertIcon, Box, Button, Flex, Skeleton, Text, 
 import { signIn, useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { IoStar, IoStarOutline } from 'react-icons/io5';
-import { LOCAL_FACTS, timeAgo } from '../lib/community';
+import { LOCAL_FACTS, aspectsFor, timeAgo } from '../lib/community';
 import { api, uploadPhoto, usePlaceCommunity } from '../lib/community-client';
 import { AddPhoto, PhotoStrip } from './photos';
 import ReportMenu from './ReportMenu';
@@ -36,13 +36,32 @@ function Heading({ children }) {
   return <Text as="h2" fontWeight={800} fontSize="md" mb={2}>{children}</Text>;
 }
 
-function ReviewForm({ mine, busy, onSave, onDelete }) {
+// A row of stars that works as one choice. `name` tells screen readers which rating it is.
+function StarPicker({ name, value, onChange, size = '36px', icon = '26px' }) {
+  return (
+    <Flex gap={1} role="radiogroup" aria-label={name}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Button
+          key={i} type="button" role="radio" aria-checked={value === i} aria-label={`${i} star${i > 1 ? 's' : ''}`}
+          onClick={() => onChange(i)} variant="unstyled" display="grid" placeItems="center" minW={size} h={size}
+          color="accent.500" fontSize={icon}
+        >
+          <Box as={i <= value ? IoStar : IoStarOutline} />
+        </Button>
+      ))}
+    </Flex>
+  );
+}
+
+function ReviewForm({ category, mine, busy, onSave, onDelete }) {
   const [rating, setRating] = useState(mine?.rating || 0);
+  const [aspects, setAspects] = useState(mine?.aspects || {});
+  const offered = aspectsFor(category);
   const [body, setBody] = useState(mine?.body || '');
   const [editing, setEditing] = useState(!mine);
 
   useEffect(() => {
-    setRating(mine?.rating || 0); setBody(mine?.body || ''); setEditing(!mine);
+    setRating(mine?.rating || 0); setBody(mine?.body || ''); setAspects(mine?.aspects || {}); setEditing(!mine);
   }, [mine?.id, mine?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!editing) {
@@ -57,19 +76,33 @@ function ReviewForm({ mine, busy, onSave, onDelete }) {
   return (
     <Box
       as="form" mb={4}
-      onSubmit={(e) => { e.preventDefault(); onSave(rating, body); }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(rating, body, Object.fromEntries(offered.map((a) => [a.id, aspects[a.id] || null])));
+      }}
     >
-      <Flex gap={1} role="radiogroup" aria-label="Your rating">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Button
-            key={i} type="button" role="radio" aria-checked={rating === i} aria-label={`${i} star${i > 1 ? 's' : ''}`}
-            onClick={() => setRating(i)} variant="unstyled" display="grid" placeItems="center" minW="36px" h="36px"
-            color="accent.500" fontSize="26px"
-          >
-            <Box as={i <= rating ? IoStar : IoStarOutline} />
-          </Button>
+      <Text fontSize="sm" fontWeight={700}>Overall</Text>
+      <StarPicker name="Your overall rating" value={rating} onChange={setRating} />
+      <Box mt={2}>
+        <Text fontSize="xs" color="muted">Rate the details (optional)</Text>
+        {offered.map((a) => (
+          <Flex key={a.id} align="center" gap={2}>
+            <Text fontSize="sm" w="88px" flexShrink={0}>{a.label}</Text>
+            <StarPicker
+              name={`${a.label} rating`} value={aspects[a.id] || 0} size="32px" icon="20px"
+              onChange={(value) => setAspects((now) => ({ ...now, [a.id]: value }))}
+            />
+            {aspects[a.id] && (
+              <Button
+                type="button" size="xs" variant="ghost" aria-label={`Clear ${a.label.toLowerCase()} rating`}
+                onClick={() => setAspects((now) => ({ ...now, [a.id]: null }))}
+              >
+                Clear
+              </Button>
+            )}
+          </Flex>
         ))}
-      </Flex>
+      </Box>
       <Textarea
         mt={2} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3} fontSize="sm"
         aria-label="Your review" placeholder="What should other visitors know? (optional)" borderColor="line"
@@ -79,13 +112,14 @@ function ReviewForm({ mine, busy, onSave, onDelete }) {
         {mine && <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
       </Flex>
       {!rating && (
-        <Text id="rating-hint" fontSize="xs" color="muted" mt={1}>Choose a star rating to post your review.</Text>
+        <Text id="rating-hint" fontSize="xs" color="muted" mt={1}>Choose an overall star rating to post your review.</Text>
       )}
     </Box>
   );
 }
 
-function Review({ review, busy, onReport, onRemovePhoto, onReportPhoto }) {
+function Review({ category, review, busy, onReport, onRemovePhoto, onReportPhoto }) {
+  const details = aspectsFor(category).filter((a) => review.aspects?.[a.id]);
   return (
     <Box py={3} borderTopWidth="1px" borderColor="line">
       <Flex justify="space-between" gap={2} align="center">
@@ -96,6 +130,11 @@ function Review({ review, busy, onReport, onRemovePhoto, onReportPhoto }) {
         </Flex>
         {!review.mine && <ReportMenu label="Report review" onReport={(reason) => onReport(review.id, reason)} />}
       </Flex>
+      {details.length > 0 && (
+        <Text fontSize="xs" color="muted" mt={1}>
+          {details.map((a) => `${a.label} ${review.aspects[a.id]}/5`).join(' · ')}
+        </Text>
+      )}
       {/* Review text comes from other people: React renders it as plain text. */}
       {review.body && <Text fontSize="sm" mt={1} whiteSpace="pre-wrap" wordBreak="break-word" dir="auto">{review.body}</Text>}
       <PhotoStrip
@@ -130,6 +169,7 @@ export default function CommunitySection({ place, onChanged }) {
   const { summary, reviews, mine } = data;
   const myReview = reviews.find((r) => r.mine);
   const facts = LOCAL_FACTS.filter((f) => !f.only || f.only.includes(place.category));
+  const breakdown = aspectsFor(place.category).filter((a) => summary?.aspects?.[a.id]);
 
   // Guests are sent to sign in; they come back to this place's page.
   async function run(key, task, done) {
@@ -225,10 +265,28 @@ export default function CommunitySection({ place, onChanged }) {
           <Text fontSize="sm" color="muted" mb={3}>No reviews yet. Be the first.</Text>
         )}
 
+        {breakdown.length > 0 && (
+          <Box as="ul" listStyleType="none" mb={4} fontSize="sm" aria-label="Average detail ratings">
+            {breakdown.map((a) => {
+              const { rating, count } = summary.aspects[a.id];
+              return (
+                <Flex as="li" key={a.id} gap={2} align="center">
+                  <Text as="span" w="88px" flexShrink={0}>{a.label}</Text>
+                  <Stars value={rating} size="13px" />
+                  <Text as="span" fontWeight={700}>{rating.toFixed(1)}</Text>
+                  <Text as="span" color="muted">({count})</Text>
+                </Flex>
+              );
+            })}
+          </Box>
+        )}
+
         {session ? (
           <ReviewForm
-            key={place.id} mine={myReview} busy={busy === 'review'}
-            onSave={(rating, body) => act('review', '/api/community/review', 'PUT', { placeId: place.id, rating, body }, 'Review saved')}
+            key={place.id} category={place.category} mine={myReview} busy={busy === 'review'}
+            onSave={(rating, body, aspects) => act(
+              'review', '/api/community/review', 'PUT', { placeId: place.id, rating, body, aspects }, 'Review saved',
+            )}
             onDelete={() => act('review', '/api/community/review', 'DELETE', { placeId: place.id }, 'Review deleted')}
           />
         ) : (
@@ -246,7 +304,7 @@ export default function CommunitySection({ place, onChanged }) {
 
         {reviews.map((r) => (
           <Review
-            key={r.id} review={r} busy={busy}
+            key={r.id} category={place.category} review={r} busy={busy}
             onRemovePhoto={(photoId) => act(`photo-${photoId}`, '/api/community/photo', 'DELETE', { photoId }, 'Photo removed')}
             onReportPhoto={(photoId, reason) => act(
               'report', '/api/community/report-photo', 'POST', { photoId, reason }, 'Thank you. The photo is now hidden for you.',

@@ -8,6 +8,7 @@ import { signIn, signOut, useSession } from 'next-auth/react';
 import { useEffect, useRef, useState } from 'react';
 import { SaveButton, useFavorites } from '../components/Favorites';
 import { CategoryTile } from '../components/icons';
+import { MyLists } from '../components/lists';
 import PageShell from '../components/PageShell';
 import { api } from '../lib/community-client';
 
@@ -86,6 +87,8 @@ export default function Account() {
               </Flex>
             </Box>
 
+            <MyLists />
+
             <Box as="form" onSubmit={saveName} bg="surface" p={4} rounded="card" shadow="card">
               <FormControl isRequired>
                 <FormLabel fontSize="sm">Name shown on your reviews</FormLabel>
@@ -107,7 +110,7 @@ export default function Account() {
             <AlertDialogContent mx={4} bg="surface">
               <AlertDialogHeader>Delete your account?</AlertDialogHeader>
               <AlertDialogBody>
-                This removes your saved places, reviews, photos, confirmations and votes. It cannot be undone.
+                This removes your saved places, lists, reviews, photos, confirmations and votes. It cannot be undone.
               </AlertDialogBody>
               <AlertDialogFooter gap={2}>
                 <Button ref={cancelRef} onClick={dialog.onClose} variant="ghost">Keep account</Button>

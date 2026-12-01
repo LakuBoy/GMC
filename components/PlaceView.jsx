@@ -10,6 +10,7 @@ import PrivacyLink from './PrivacyLink';
 import CommunitySection from './community';
 import { SaveButton } from './Favorites';
 import { CategoryIcon, metaOf } from './icons';
+import { AddToListButton } from './lists';
 
 export const slugOf = (id) => id.replace('/', '-');
 
@@ -94,7 +95,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
         </Flex>
       </Box>
 
-      <Flex gap={2} px={4} py={3} overflowX="auto" sx={{ scrollbarWidth: 'none' }}>
+      <Flex gap={2} px={4} py={3} wrap="wrap">
         <Button
           as="a" href={`https://www.openstreetmap.org/directions?to=${place.lat}%2C${place.lng}`} target="_blank"
           rel="noopener noreferrer" leftIcon={<IoNavigate />} size="sm" flexShrink={0}
@@ -114,6 +115,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
             WhatsApp
           </Button>
         )}
+        <AddToListButton place={place} flexShrink={0} />
         <Button onClick={share} leftIcon={<BiShareAlt />} size="sm" variant="outline" flexShrink={0}>Share</Button>
       </Flex>
 

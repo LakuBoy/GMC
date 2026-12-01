@@ -5,7 +5,7 @@ import Head from 'next/head';
 import NextLink from 'next/link';
 import PageShell from '../components/PageShell';
 
-const UPDATED = '30 November 2026';
+const UPDATED = '1 December 2026';
 // Public details, read when the app is built.
 const OPERATOR = process.env.NEXT_PUBLIC_OPERATOR_NAME;
 const CONTACT = process.env.NEXT_PUBLIC_PRIVACY_EMAIL;
@@ -82,7 +82,11 @@ export default function Privacy() {
             </ListItem>
             <ListItem><Term>Display name:</Term> the name you choose, if you set one.</ListItem>
             <ListItem><Term>Saved places:</Term> each place&apos;s name, type and map position.</ListItem>
-            <ListItem><Term>What you add:</Term> ratings, reviews, photos, “still open” answers and votes on local facts, with dates.</ListItem>
+            <ListItem><Term>Lists:</Term> the names you give them, which saved places are on them, and dates.</ListItem>
+            <ListItem>
+              <Term>What you add:</Term> ratings (overall and for details such as service and food), reviews, photos,
+              “still open” answers and votes on local facts, with dates.
+            </ListItem>
             <ListItem><Term>Reports:</Term> what you reported, the reason and the date.</ListItem>
             <ListItem><Term>Protection against abuse:</Term> the type and time of recent changes, to limit how often they can be made.</ListItem>
           </Items>
@@ -98,7 +102,7 @@ export default function Privacy() {
               and last initial from Google, or “Visitor”, with the date. We never show your email address to other visitors.
             </ListItem>
             <ListItem>“Still open” answers and local-fact votes are shown as combined results without your name.</ListItem>
-            <ListItem>Saved places are not shown to other visitors.</ListItem>
+            <ListItem>Saved places and lists are not shown to other visitors, and moderation screens do not show them.</ListItem>
             <ListItem>
               Reported people are not told who reported them. The site&apos;s moderators see the reported content, the
               author&apos;s public name, and how many reports there are for each reason.
@@ -161,13 +165,13 @@ export default function Privacy() {
 
         <Section title="Keeping and deleting data">
           <Items>
-            <ListItem>You can remove saved places, photos and reviews, and change your answers and votes.</ListItem>
+            <ListItem>You can remove saved places, lists, photos and reviews, and change your ratings, answers and votes.</ListItem>
             <ListItem>We keep account data until you remove it or delete your account. Reports stay until a moderator clears them or a related account is deleted.</ListItem>
             <ListItem>Records used to limit changes are cleared when you make another change after they are a day old, or when you delete your account.</ListItem>
             <ListItem>Expired sign-in records may remain in the database for a time.</ListItem>
             <ListItem>
               <Link as={NextLink} href="/account" textDecoration="underline">Delete your account</Link> to remove your
-              account details, saved places, reviews, photos, answers, votes, reports you made and reports about you.
+              account details, saved places, lists, reviews, photos, answers, votes, reports you made and reports about you.
             </ListItem>
             <ListItem>
               Deletion does not immediately reach everything: temporary cached copies, server logs and service

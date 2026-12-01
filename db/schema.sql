@@ -56,6 +56,29 @@ create table if not exists favorites (
   primary key (user_id, place_id)
 );
 
+-- Named groups of saved places, visible only to their owner. A listed place is always a saved place,
+-- so removing a favorite also takes it off every list. The two-column references keep one person's
+-- list from holding rows that belong to another.
+create table if not exists lists (
+  id serial primary key,
+  user_id integer not null references users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 60),
+  created_at timestamptz not null default now(),
+  unique (id, user_id)
+);
+create unique index if not exists lists_name on lists (user_id, lower(name));
+
+create table if not exists list_items (
+  list_id integer not null,
+  user_id integer not null,
+  place_id text not null,
+  added_at timestamptz not null default now(),
+  primary key (list_id, place_id),
+  foreign key (list_id, user_id) references lists (id, user_id) on delete cascade,
+  foreign key (user_id, place_id) references favorites (user_id, place_id) on delete cascade
+);
+create index if not exists list_items_favorite on list_items (user_id, place_id);
+
 create table if not exists reviews (
   id serial primary key,
   user_id integer not null references users(id) on delete cascade,
@@ -67,6 +90,11 @@ create table if not exists reviews (
   unique (user_id, place_id)
 );
 create index if not exists reviews_place on reviews (place_id);
+-- Optional ratings beside the overall one.
+alter table reviews add column if not exists service_rating smallint check (service_rating between 1 and 5);
+alter table reviews add column if not exists food_rating smallint check (food_rating between 1 and 5);
+alter table reviews add column if not exists value_rating smallint check (value_rating between 1 and 5);
+alter table reviews add column if not exists cleanliness_rating smallint check (cleanliness_rating between 1 and 5);
 
 -- Reports are against (author, place), so deleting and re-posting a review does not clear them.
 create table if not exists review_reports (

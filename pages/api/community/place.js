@@ -1,4 +1,4 @@
-import { HIDE_AFTER_REPORTS, publicName, schemas } from '../../../lib/community';
+import { HIDE_AFTER_REPORTS, aspectsOf, publicName, schemas } from '../../../lib/community';
 import { parse, route } from '../../../lib/server/api';
 import { summariesFor } from '../../../lib/server/community';
 import { sql } from '../../../lib/server/db';
@@ -13,6 +13,7 @@ export default route({
       summariesFor([id]),
       sql`
         select r.id, r.user_id, r.rating, r.body, r.updated_at, u.name, u.display_name,
+          r.service_rating, r.food_rating, r.value_rating, r.cleanliness_rating,
           (select count(*)::int from review_reports x
            where x.author_id = r.user_id and x.place_id = r.place_id) as reports,
           exists (select 1 from review_reports x
@@ -59,6 +60,7 @@ export default route({
           mine: r.user_id === viewer,
           author: publicName(r),
           rating: r.rating,
+          aspects: aspectsOf(r),
           body: r.body,
           updatedAt: r.updated_at,
           hidden: r.reports >= HIDE_AFTER_REPORTS,
