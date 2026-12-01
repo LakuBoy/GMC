@@ -46,7 +46,7 @@ export default function PlaceCard({ place, selected, onSelect, currency, rates }
           )}
           <Flex gap={1.5} mt={1} wrap="wrap">
             <Badge colorScheme="brand" textTransform="capitalize">{place.kind}</Badge>
-            {place.cuisine && <Badge colorScheme="orange" textTransform="capitalize">{place.cuisine}</Badge>}
+            {place.cuisine && <Badge colorScheme="orange" textTransform="capitalize" whiteSpace="normal">{place.cuisine}</Badge>}
             {place.stars && <Badge colorScheme="yellow">{place.stars} star</Badge>}
           </Flex>
           {place.address && (

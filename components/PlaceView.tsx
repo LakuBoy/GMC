@@ -103,7 +103,9 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
             <Text as="h1" fontSize="xl" fontWeight={800} lineHeight="short" letterSpacing="-0.01em">{place.name}</Text>
             <Flex gap={1.5} mt={2} wrap="wrap" align="center">
               <Badge bg="whiteAlpha.300" color="white" textTransform="capitalize">{place.kind}</Badge>
-              {place.cuisine && <Badge bg="whiteAlpha.300" color="white" textTransform="capitalize">{place.cuisine}</Badge>}
+              {place.cuisine && (
+                <Badge bg="whiteAlpha.300" color="white" textTransform="capitalize" whiteSpace="normal">{place.cuisine}</Badge>
+              )}
               {place.stars && <Badge bg="whiteAlpha.300" color="white">{place.stars} star</Badge>}
             </Flex>
           </Box>

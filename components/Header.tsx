@@ -73,13 +73,17 @@ export default function Header({ type, setType, onPick, onLocate, locating, floa
       px={{ base: 3, md: 5 }} py={floating ? 3 : 3}
       pointerEvents={floating ? 'none' : 'auto'}
     >
-      <Flex direction={{ base: 'column', lg: floating ? 'column' : 'row' }} gap={3} align={{ lg: floating ? 'stretch' : 'center' }}>
+      {/* On wide screens: one row when it fits. Otherwise the buttons move to a second row, so none is cut off. */}
+      <Flex
+        direction={{ base: 'column', lg: floating ? 'column' : 'row' }} gap={3} align={{ lg: floating ? 'stretch' : 'center' }}
+        wrap={{ lg: floating ? 'nowrap' : 'wrap' }}
+      >
         <Flex align="center" gap={2} pointerEvents="auto" display={floating ? 'none' : 'flex'}>
           <Logo />
           <Text fontWeight={800} fontSize="lg" letterSpacing="-0.02em" whiteSpace="nowrap">Places nearby</Text>
         </Flex>
 
-        <Flex gap={2} align="center" flex={{ lg: floating ? undefined : '0 1 460px' }}>
+        <Flex gap={2} align="center" flex={{ lg: floating ? undefined : '1 1 260px' }} maxW={{ lg: floating ? undefined : '460px' }}>
           <Box position="relative" flex={1} minW={0} pointerEvents="auto">
             <form onSubmit={search} role="search">
               <InputGroup size="lg">
@@ -124,7 +128,7 @@ export default function Header({ type, setType, onPick, onLocate, locating, floa
           )}
         </Flex>
 
-        <Flex gap={2} align="center" pointerEvents="auto" flex={{ lg: 1 }} overflow="hidden">
+        <Flex gap={2} align="center" pointerEvents="auto" flex={{ lg: floating ? 1 : '1 0 auto' }} overflow="hidden">
           <Box flex={1} minW={0}>{chips}</Box>
           {!floating && (
             <>
