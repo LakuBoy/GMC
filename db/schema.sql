@@ -134,6 +134,13 @@ create table if not exists rate_events (
 );
 create index if not exists rate_events_lookup on rate_events (user_id, action, at);
 
+-- Recent uses of "Ask", to limit them. visitor is a code that changes daily, not an address.
+create table if not exists ask_events (
+  visitor text not null,
+  at timestamptz not null default now()
+);
+create index if not exists ask_events_lookup on ask_events (visitor, at);
+
 -- Review photos. The files live in Vercel Blob and must be deleted there before these rows go.
 -- slot limits a review to 3 photos even when uploads arrive at the same time.
 create table if not exists review_photos (

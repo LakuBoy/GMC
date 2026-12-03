@@ -20,6 +20,7 @@ export interface Place {
   website: string | null;
   hours: string | null;
   features: Features;
+  lacks?: FeatureId[]; // what the map says the place does not have
   charge: string | null;
   address: string | null;
 }
@@ -49,6 +50,7 @@ export type ListPlace = Place & {
   summary?: Summary;
   status: OpenStatus;
   price: Price | null;
+  fit?: { match: string[]; unknown: string[] }; // only while an "Ask" answer is shown
 };
 
 export type Tally = Record<string, { yes: number; no: number }>;

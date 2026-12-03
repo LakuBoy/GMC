@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertIcon, Box, Button, CloseButton, Flex, Select, Skeleton, SkeletonText, Text } from '@chakra-ui/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import type { Category, CurrencyChoice, ListPlace, Rates } from '../lib/types';
 import EmptyState from './EmptyState';
@@ -51,11 +51,14 @@ interface Props {
   currency: CurrencyChoice;
   setCurrency: (currency: CurrencyChoice) => void;
   rates?: Rates;
+  askBar?: ReactNode;
+  asked?: boolean; // the list is ranked for an "Ask" answer
+  clearAsk?: () => void;
 }
 
 export default function List({
   places, total, status, notice, onDismissNotice, selectedId, onSelect, onRetry, type,
-  filters, toggleFilter, clearFilters, currency, setCurrency, rates,
+  filters, toggleFilter, clearFilters, currency, setCurrency, rates, askBar, asked, clearAsk,
 }: Props) {
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -70,9 +73,10 @@ export default function List({
 
   return (
     <Flex direction="column" flex={1} minH={0}>
+      {askBar}
       <Flex px={4} py={2} justify="space-between" align="baseline">
         <Text fontWeight={700} aria-live="polite">
-          {status.loading ? 'Looking for places…' : tooLarge ? 'Zoom in to see places' : (places.length === total ? `${places.length} ${NAMES[type]}` : `${places.length} of ${total} ${NAMES[type]}`)}
+          {status.loading ? 'Looking for places…' : tooLarge ? 'Zoom in to see places' : asked ? `${places.length} of ${total} ${NAMES[type]} could fit` : (places.length === total ? `${places.length} ${NAMES[type]}` : `${places.length} of ${total} ${NAMES[type]}`)}
         </Text>
         <Select
           size="xs" width="auto" rounded="pill" borderColor="line" value={currency} aria-label="Show prices in"
@@ -124,12 +128,17 @@ export default function List({
             {status.error}
           </EmptyState>
         )}
+        {showEmpty && !status.error && !tooLarge && asked && !filtered && total > 0 && (
+          <EmptyState kind="empty" title="Nothing here fits" action={{ label: 'Show all places', onClick: () => clearAsk?.() }}>
+            Every place in this area is known to miss something you asked for. Remove a condition, or move the map.
+          </EmptyState>
+        )}
         {showEmpty && !status.error && !tooLarge && filtered && total > 0 && (
           <EmptyState kind="empty" title="No place matches these filters" action={{ label: 'Clear filters', onClick: clearFilters }}>
             Places without that detail from OpenStreetMap or from visitors are hidden when a filter is on.
           </EmptyState>
         )}
-        {showEmpty && !status.error && !(filtered && total > 0) && (
+        {showEmpty && !status.error && !((filtered || asked) && total > 0) && (
           <EmptyState kind="empty" title="Nothing mapped here yet">
             Move the map, zoom out a little, or search another area. OpenStreetMap coverage varies by area.
           </EmptyState>

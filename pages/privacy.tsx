@@ -6,7 +6,7 @@ import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 import PageShell from '../components/PageShell';
 
-const UPDATED = '1 December 2026';
+const UPDATED = '3 December 2026';
 // Public details, read when the app is built.
 const OPERATOR = process.env.NEXT_PUBLIC_OPERATOR_NAME;
 const CONTACT = process.env.NEXT_PUBLIC_PRIVACY_EMAIL;
@@ -61,6 +61,17 @@ export default function Privacy() {
             </ListItem>
             <ListItem>Your currency choice and light or dark mode are saved in your browser.</ListItem>
           </Items>
+        </Section>
+
+        <Section title="Ask">
+          <Text>
+            Where “Ask” is offered, what you type there is sent to our server, where an AI model turns it into
+            search filters. A place name in it is sent to the OpenStreetMap search service. Do not include personal
+            details. We do not save your words to our database or write them to our logs, but the server may keep
+            them in memory for up to an hour to answer the same request again. To limit use, we store a code made
+            from your IP address, which changes daily, with the time. These records are deleted when Ask is next
+            used after they are a day old.
+          </Text>
         </Section>
 
         <Section title="Your location">

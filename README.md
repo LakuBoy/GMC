@@ -55,6 +55,18 @@ check types. Shapes sent between the server and the browser are in `lib/types.ts
 not type-checked against `db/schema.sql`. The command-line scripts in `scripts/` are plain JavaScript;
 the Foursquare ones import TypeScript directly, so they need Node 22.18 or newer.
 
+## Ask (plain-language search)
+
+"Ask for what you want" turns a sentence into filters with an AI model (`lib/ai`). Ordinary code
+(`lib/ask.ts`) then matches and ranks real places, so the model cannot invent one. Places known not to
+fit are left out. Missing information is shown as "Not confirmed".
+
+- Development: install [Ollama](https://ollama.com), then `ollama pull qwen3.5:9b` (about 6.6 GB). A
+  search takes about 20 seconds on a laptop with a small graphics card, and over a minute the first time.
+- Production: off for now. A hosted model has not been added yet.
+- Guests may use it: 10 requests per visitor in 10 minutes and 500 a day for the site. It needs
+  `DATABASE_URL` and `NEXTAUTH_SECRET`. Run `npm run db:migrate` once for its table.
+
 ## How it works
 
 - Map: Leaflet with OpenStreetMap tiles.

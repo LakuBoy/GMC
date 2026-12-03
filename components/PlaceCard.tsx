@@ -59,6 +59,13 @@ export default function PlaceCard({ place, selected, onSelect, currency, rates }
             <OpenBadge status={place.status} />
             <FeatureIcons features={place.features} />
           </Flex>
+          {/* Built from our data, not written by the AI. */}
+          {place.fit && place.fit.match.length > 0 && (
+            <Text mt={1} fontSize="xs" fontWeight={700} color="primary">✓ {place.fit.match.join(' · ')}</Text>
+          )}
+          {place.fit && place.fit.unknown.length > 0 && (
+            <Text mt={1} fontSize="xs" color="muted">Not confirmed: {place.fit.unknown.join(', ')}</Text>
+          )}
           <Box mt={1}><ConfirmedLine summary={summary} /></Box>
           {place.price && <Box mt={1}><Price price={place.price} currency={currency} rates={rates} /></Box>}
         </Box>

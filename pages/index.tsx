@@ -3,12 +3,14 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BiCurrentLocation } from 'react-icons/bi';
+import { AskBar, useAsk } from '../components/ask';
 import BottomSheet, { type Snap } from '../components/BottomSheet';
 import Header from '../components/Header';
 import List, { type Filters, type LoadStatus } from '../components/List';
 import type MapView from '../components/Map';
 import type { Bounds, LatLng, View } from '../components/Map';
 import PlaceView from '../components/PlaceView';
+import { rankForAsk } from '../lib/ask';
 import { LOCAL_FACTS } from '../lib/community';
 import { useSummaries } from '../lib/community-client';
 import { useCurrency, useNow, useRates } from '../lib/hooks';
@@ -136,11 +138,29 @@ export default function Home() {
     return { ...p, features, summary, status: openStatus(p.hours, now), price: parseCharge(p.charge) };
   }), [sorted, now, summaries]);
 
-  const visible = useMemo(() => decorated.filter((p) => (
+  // An answer from "Ask" picks the category and moves the map. The list then ranks what is there.
+  const ask = useAsk(useCallback(({ filters: wanted, center }) => {
+    setType(wanted.category);
+    setFilters({});
+    setSelected(null);
+    if (center) setView((v) => ({ center, zoom: 15, nonce: v.nonce + 1 }));
+  }, []));
+  const wanted = ask.answer?.filters;
+
+  const filtered = useMemo(() => decorated.filter((p) => (
     (!filters.open || p.status.state === 'open')
     && (['wifi', 'wheelchair', 'takeaway', 'outdoor', 'cards'] as const).every((k) => !filters[k] || p.features?.[k])
     && LOCAL_FACTS.every((f) => !f.chip || !filters[f.id] || p.summary?.facts.includes(f.id))
   )), [decorated, filters]);
+
+  const visible = useMemo(
+    () => (wanted ? rankForAsk(filtered, wanted, rates) : filtered),
+    [filtered, wanted, rates],
+  );
+
+  // Choosing a category yourself ends the question.
+  const { clear: endAsk } = ask;
+  const chooseType = useCallback((next: Category) => { endAsk(); setType(next); }, [endAsk]);
 
   const goTo = useCallback((target: SearchResult) => {
     setSelected(null);
@@ -165,6 +185,7 @@ export default function Home() {
       filters={filters} toggleFilter={toggleFilter} clearFilters={clearFilters}
       currency={currency} setCurrency={setCurrency} rates={rates} notice={notice} onDismissNotice={() => setNotice(null)}
       selectedId={(selected as ListPlace | null)?.id} onSelect={select} onRetry={() => setRetry((n) => n + 1)} type={type}
+      askBar={<AskBar ask={ask} />} asked={!!wanted} clearAsk={ask.clear}
     />
   );
 
@@ -188,7 +209,7 @@ export default function Home() {
       ) : isMobile ? (
         <Box position="relative" height="100dvh" width="100vw" overflow="hidden">
           <Box position="absolute" inset={0}>{map}</Box>
-          <Header type={type} setType={setType} onPick={goTo} onLocate={locate} locating={locating} floating />
+          <Header type={type} setType={chooseType} onPick={goTo} onLocate={locate} locating={locating} floating />
           <IconButton
             aria-label="Use my location" icon={<BiCurrentLocation size={22} />} onClick={locate} isLoading={locating}
             position="absolute" right={3} zIndex={1040} rounded="full" size="lg" bg="surface" color="primary" shadow="lift"
@@ -198,7 +219,7 @@ export default function Home() {
         </Box>
       ) : (
         <Flex direction="column" height="100dvh" width="100vw" overflow="hidden">
-          <Header type={type} setType={setType} onPick={goTo} onLocate={locate} locating={locating} />
+          <Header type={type} setType={chooseType} onPick={goTo} onLocate={locate} locating={locating} />
           <Flex flex={1} minH={0}>
             <Flex
               direction="column" width="440px" flexShrink={0} bg="canvas" borderRightWidth="1px" borderColor="line" minH={0}

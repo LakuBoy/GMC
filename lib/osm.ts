@@ -1,6 +1,6 @@
 // Server-side helpers for OpenStreetMap services (used by the API routes only).
 // Public servers have usage policies: identify ourselves, cache, and stay at low volume.
-import type { Category, Features, Place } from './types';
+import type { Category, FeatureId, Features, Place } from './types';
 
 type Tags = Record<string, string | undefined>;
 // [south, west, north, east]
@@ -98,6 +98,16 @@ export function featuresOf(t: Tags): Features {
   };
 }
 
+// Only an explicit "no" counts: a missing tag says nothing.
+export function lacksOf(t: Tags): FeatureId[] {
+  const no = (tag: string) => t[tag] === 'no';
+  const tags: [FeatureId, string][] = [
+    ['wifi', 'internet_access'], ['wheelchair', 'wheelchair'], ['takeaway', 'takeaway'],
+    ['outdoor', 'outdoor_seating'], ['cards', 'payment:cards'], ['delivery', 'delivery'],
+  ];
+  return tags.filter(([, tag]) => no(tag)).map(([id]) => id);
+}
+
 function describe(tags: Tags, type: string) {
   const raw: string = tags.amenity || tags.tourism || type;
   return raw.replace(/_/g, ' ');
@@ -140,6 +150,7 @@ async function overpassPlaces(type: Category, [south, west, north, east]: Box): 
             website: t.website || t['contact:website'] || null,
             hours: t.opening_hours || null,
             features: featuresOf(t),
+            lacks: lacksOf(t),
             charge: t.charge || null,
             address: address(t),
           };
@@ -177,6 +188,7 @@ function shapeNominatim(i: NominatimItem, category: Category = categoryOf(i)): P
     website: t.website || t['contact:website'] || null,
     hours: t.opening_hours || null,
     features: featuresOf(t),
+    lacks: lacksOf(t),
     charge: t.charge || null,
     address: [[a.house_number, a.road].filter(Boolean).join(' '), a.suburb, a.city || a.town].filter(Boolean).join(', ') || null,
   };
