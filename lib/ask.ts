@@ -50,13 +50,13 @@ const text = (value: string | null, max: number) => {
 };
 
 // Words that do not name a place, and the one landmark visitors name without saying which.
-function areaOf(value: string | null) {
+export function areaOf(value: string | null) {
   const area = text(value, 80)?.replace(/^the /i, '') ?? null;
   if (!area || /^(me|my location|here|nearby|town|city|city cent(re|er)|cent(re|er))$/i.test(area)) return null;
   return /^airport$/i.test(area) ? 'Entebbe International Airport' : area;
 }
 
-const words = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const words = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // Words that are not wishes.
 const FILLER = /^(breakfast|lunch|dinner|supper|food|meal|today|tonight|now|somewhere|place)$/;
 
@@ -65,11 +65,11 @@ const QUALITIES = /\b(quiet|cheap|affordable|romantic|clean|friendly|family frie
 
 // The model sometimes lists wishes nobody made, or repeats a filter. An entry is shown only when those
 // words are in the question and are not already covered by a feature that was understood.
-function unchecked(listed: string[], question: string, needs: string[]) {
+export function unchecked(listed: string[], question: string, needs: string[]) {
   const asked = ` ${words(question)} `;
   const covered = NEEDS.filter((n) => needs.includes(n.id)).map((n) => ` ${words(n.label)} ${words(n.id)} `);
   const kept = [...listed, ...(words(question).match(QUALITIES) || [])]
-    .map((entry) => words(text(entry, 40) || ''))
+    .map((entry) => words(text(entry, 40) || '').replace(/ (places?|spots?)$/, ''))
     .filter((entry) => {
       const core = entry.replace(/^((has|have|with|a|an|the|is) )+/, '');
       return core && !FILLER.test(core) && asked.includes(` ${entry} `) && !covered.some((c) => c.includes(` ${core} `));
@@ -79,6 +79,13 @@ function unchecked(listed: string[], question: string, needs: string[]) {
 
 // Uganda and its neighbours. A match elsewhere in the world is a different place with the same name.
 export const inRegion = (lat: number, lng: number) => lat >= -11.8 && lat <= 4.3 && lng >= 28.8 && lng <= 42;
+
+// A district is often listed before the town of the same name, and its centre can be far out in the country.
+const WIDE_AREAS = ['country', 'state', 'region', 'state_district', 'county'];
+export function pickArea<T extends { lat: number; lng: number; kind: string | null }>(found: T[]): T | null {
+  const near = found.filter((r) => inRegion(r.lat, r.lng));
+  return near.find((r) => !WIDE_AREAS.includes(r.kind || '')) || near[0] || null;
+}
 
 // Checks and tidies what the model returned. It is treated like any other input from outside.
 export function cleanFilters(raw: unknown, question: string): AskFilters | null {

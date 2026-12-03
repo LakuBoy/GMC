@@ -27,5 +27,5 @@ export async function limitAsk(visitor: string) {
            where visitor = ${visitor} and at > now() - interval '10 minutes') < ${PER_VISITOR}::int
       and (select count(*) from ask_events) < ${DAILY()}::int
     returning 1`;
-  if (!added.length) throw new ApiError(429, 'Ask has been used a lot just now. Please try again later.');
+  if (!added.length) throw new ApiError(429, 'This has been used a lot just now. Please try again later.');
 }

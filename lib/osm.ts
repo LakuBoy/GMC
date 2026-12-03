@@ -16,6 +16,7 @@ interface NominatimItem {
   lat: string;
   lon: string;
   boundingbox?: string[];
+  addresstype?: string;
   extratags?: Tags | null;
   address?: Tags;
 }
@@ -62,6 +63,7 @@ export interface SearchResult {
   lat: number;
   lng: number;
   bbox: number[] | null;
+  kind: string | null; // what the geocoder says it is: city, suburb, state...
 }
 
 export async function searchPlace(q: string): Promise<SearchResult[]> {
@@ -76,6 +78,7 @@ export async function searchPlace(q: string): Promise<SearchResult[]> {
     lng: Number(i.lon),
     // [south, north, west, east] as strings in Nominatim
     bbox: i.boundingbox ? i.boundingbox.map(Number) : null,
+    kind: i.addresstype || null,
   }));
 }
 
@@ -151,6 +154,7 @@ async function overpassPlaces(type: Category, [south, west, north, east]: Box): 
             hours: t.opening_hours || null,
             features: featuresOf(t),
             lacks: lacksOf(t),
+            exhibit: t.attraction === 'animal',
             charge: t.charge || null,
             address: address(t),
           };
@@ -189,6 +193,7 @@ function shapeNominatim(i: NominatimItem, category: Category = categoryOf(i)): P
     hours: t.opening_hours || null,
     features: featuresOf(t),
     lacks: lacksOf(t),
+    exhibit: t.attraction === 'animal',
     charge: t.charge || null,
     address: [[a.house_number, a.road].filter(Boolean).join(' '), a.suburb, a.city || a.town].filter(Boolean).join(', ') || null,
   };
@@ -236,6 +241,20 @@ export async function placesIn(type: Category, box: Box): Promise<Place[]> {
 
 // One place by OpenStreetMap id, for the shareable detail page. Returns null when it does not exist.
 const OSM_PREFIX: Record<string, string> = { node: 'N', way: 'W', relation: 'R' };
+
+// Several places in one request, for a shared trip. Ids look like "node/123".
+export async function lookupPlaces(ids: string[]): Promise<Place[]> {
+  const wanted = ids.map((id) => id.split('/'))
+    .filter(([type, n]) => OSM_PREFIX[type] && /^\d{1,15}$/.test(n))
+    .map(([type, n]) => `${OSM_PREFIX[type]}${n}`);
+  if (!wanted.length) return [];
+  await throttle();
+  const params = new URLSearchParams({ osm_ids: wanted.join(','), format: 'jsonv2', extratags: '1', addressdetails: '1' });
+  const res = await fetch(`${NOMINATIM}/lookup?${params}`, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`nominatim ${res.status}`);
+  const items: NominatimItem[] = await res.json();
+  return items.map((i) => shapeNominatim(i));
+}
 
 export async function lookupPlace(osmType: string, osmId: string | number) {
   if (!OSM_PREFIX[osmType] || !/^\d{1,15}$/.test(String(osmId))) return null;

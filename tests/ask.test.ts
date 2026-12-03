@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askSchema, cleanFilters, fitOf, inRegion, rankForAsk, type AskFilters } from '../lib/ask';
+import { askSchema, cleanFilters, fitOf, inRegion, pickArea, rankForAsk, type AskFilters } from '../lib/ask';
 import { lacksOf } from '../lib/osm';
 import { addressOf, visitorKey } from '../lib/server/ask-limit';
 import type { ListPlace } from '../lib/types';
@@ -60,6 +60,16 @@ describe('what the model returns', () => {
     expect(inRegion(-6.8, 39.28)).toBe(true); // Dar es Salaam
     expect(inRegion(4.86, 31.61)).toBe(false); // Juba
     expect(inRegion(51.47, -0.45)).toBe(false); // London
+  });
+  it('prefers a town to the district of the same name', () => {
+    const district = { lat: 0.58, lng: 33.28, kind: 'state' };
+    const town = { lat: 0.44, lng: 33.21, kind: 'city' };
+    expect(pickArea([district, town])).toBe(town);
+    expect(pickArea([district])).toBe(district);
+    expect(pickArea([{ lat: 51.5, lng: -0.1, kind: 'city' }])).toBeNull();
+  });
+  it('merges a wish listed twice', () => {
+    expect(cleanFilters({ ...raw, cannotCheck: ['quiet places', 'quiet'] }, 'quiet places')!.cannotCheck).toEqual(['quiet']);
   });
   it('limits the question', () => {
     for (const q of ['', 'ab', 'x'.repeat(201), 7]) expect(askSchema.safeParse({ q }).success).toBe(false);

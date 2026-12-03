@@ -13,6 +13,7 @@ import PlaceView from '../components/PlaceView';
 import { rankForAsk } from '../lib/ask';
 import { LOCAL_FACTS } from '../lib/community';
 import { useSummaries } from '../lib/community-client';
+import { distanceKm } from '../lib/geo';
 import { useCurrency, useNow, useRates } from '../lib/hooks';
 import { openStatus } from '../lib/hours';
 import { parseCharge } from '../lib/money';
@@ -26,13 +27,6 @@ const Map = dynamic(() => import('../components/Map'), {
 }) as unknown as typeof MapView; // dynamic() loses the component's generic type
 
 const KAMPALA: LatLng = [0.3476, 32.5825];
-
-function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const h = Math.sin(rad(bLat - aLat) / 2) ** 2 +
-    Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(h));
-}
 
 export default function Home() {
   const { colorMode } = useColorMode();

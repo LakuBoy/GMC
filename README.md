@@ -67,6 +67,13 @@ fit are left out. Missing information is shown as "Not confirmed".
 - Guests may use it: 10 requests per visitor in 10 minutes and 500 a day for the site. It needs
   `DATABASE_URL` and `NEXTAUTH_SECRET`. Run `npm run db:migrate` once for its table.
 
+## Trip planner
+
+`/plan` turns a request into up to three days of stops. The model only reads the area and interests; plain
+rules (`lib/trip.ts`) choose real places, skip those known to be closed at that time and keep stops near each
+other. Distances are straight lines, not travel times. A share link (`/plan?d=...&p=...`) holds only the start
+date and place ids, and opens without any AI. It uses the same setup and limits as Ask.
+
 ## How it works
 
 - Map: Leaflet with OpenStreetMap tiles.

@@ -1,8 +1,9 @@
 // The "Ask" box above the list, and the state behind it. The state lives in the page, so it survives
 // opening a place and coming back.
 import { Box, Button, Flex, Input, Spinner, Tag, TagCloseButton, TagLabel, Text } from '@chakra-ui/react';
+import NextLink from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { IoSparklesOutline } from 'react-icons/io5';
+import { IoCalendarOutline, IoSparklesOutline } from 'react-icons/io5';
 import { MAX_QUESTION, NEEDS, type AskFilters } from '../lib/ask';
 import { api } from '../lib/community-client';
 
@@ -75,11 +76,14 @@ export function AskBar({ ask }: { ask: ReturnType<typeof useAsk> }) {
 
   if (!open && !answer && !busy) {
     return (
-      <Box px={3} pt={2}>
-        <Button size="sm" width="full" variant="outline" borderColor="line" leftIcon={<IoSparklesOutline />} onClick={() => setOpen(true)}>
+      <Flex px={3} pt={2} gap={2}>
+        <Button size="sm" flex={1} variant="outline" borderColor="line" leftIcon={<IoSparklesOutline />} onClick={() => setOpen(true)}>
           Ask for what you want
         </Button>
-      </Box>
+        <Button as={NextLink} href="/plan" size="sm" flexShrink={0} variant="outline" borderColor="line" leftIcon={<IoCalendarOutline />}>
+          Plan a trip
+        </Button>
+      </Flex>
     );
   }
 

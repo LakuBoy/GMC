@@ -21,6 +21,7 @@ export interface Place {
   hours: string | null;
   features: Features;
   lacks?: FeatureId[]; // what the map says the place does not have
+  exhibit?: boolean; // one animal's enclosure, not somewhere to go by itself
   charge: string | null;
   address: string | null;
 }

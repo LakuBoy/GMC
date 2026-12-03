@@ -74,6 +74,14 @@ export default function Privacy() {
           </Text>
         </Section>
 
+        <Section title="Trip plans">
+          <Text>
+            A trip request is handled like Ask, with the same limits and records. We do not save your plan. A share
+            link holds the start date and the places in the plan, not your name or what you typed. Anyone who has the
+            link can see them, and, like any web address, it can appear in server records and browser history.
+          </Text>
+        </Section>
+
         <Section title="Your location">
           <Text>
             We do not ask for your location when the site opens. Your browser asks only when you choose to use your
