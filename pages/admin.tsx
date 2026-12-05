@@ -137,7 +137,7 @@ export default function Admin() {
   return (
     <>
       <Head>
-        <title>Reports · Places nearby</title>
+        <title>Reports · Sika</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex" />
       </Head>

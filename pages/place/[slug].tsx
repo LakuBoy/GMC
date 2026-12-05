@@ -39,7 +39,7 @@ export default function PlacePage({ place }: { place: Place | null }) {
   const { colorMode } = useColorMode();
   const [currency] = useCurrency();
   const { rates } = useRates();
-  const title = place ? `${place.name} · Places nearby` : 'Place unavailable · Places nearby';
+  const title = place ? `${place.name} · Sika` : 'Place unavailable · Sika';
   const description = place
     ? [place.kind, place.address].filter(Boolean).join(' · ') || 'Place details from OpenStreetMap'
     : 'Could not load this place right now.';
@@ -57,7 +57,7 @@ export default function PlacePage({ place }: { place: Place | null }) {
       <Flex direction="column" minH="100dvh">
         <Flex as="header" align="center" justify="space-between" px={4} py={3} bg="surface" borderBottomWidth="1px" borderColor="line">
           <Button as={NextLink} href="/" leftIcon={<BiArrowBack />} variant="ghost" size="sm">
-            <Flex align="center" gap={2}><Logo size={20} /><Text fontWeight={800}>Places nearby</Text></Flex>
+            <Flex align="center" gap={2}><Logo size={20} /><Text fontWeight={800}>Sika</Text></Flex>
           </Button>
           <Flex gap={2} align="center">
             <ColorModeToggle size="sm" />

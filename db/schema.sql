@@ -1,4 +1,4 @@
--- GMC schema. Safe to run again: every statement is "if not exists".
+-- Sika schema. Safe to run again: every statement is "if not exists".
 -- Keep semicolons out of comments and strings: scripts/migrate.mjs splits on them.
 
 -- Sign-in tables. Names and columns are fixed by @auth/pg-adapter.

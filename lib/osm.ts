@@ -29,8 +29,8 @@ interface OverpassElement {
   tags?: Tags;
 }
 
-const CONTACT = process.env.OSM_CONTACT || 'gmc-local-dev';
-export const USER_AGENT = `gmc-places/0.2 (${CONTACT})`;
+const CONTACT = process.env.OSM_CONTACT || 'sika-local-dev';
+export const USER_AGENT = `sika/0.2 (${CONTACT})`;
 
 const NOMINATIM = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org';
 const OVERPASS = (process.env.OVERPASS_URL ||

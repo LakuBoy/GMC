@@ -47,7 +47,7 @@ export default function SignIn() {
 
   return (
     <>
-      <Head><title>Sign in · Places nearby</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
+      <Head><title>Sign in · Sika</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
       <PageShell>
         <Box>
           <Text as="h1" fontSize="2xl" fontWeight={800}>Sign in</Text>

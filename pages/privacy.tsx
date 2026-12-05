@@ -29,7 +29,7 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
 export default function Privacy() {
   return (
     <>
-      <Head><title>Privacy · Places nearby</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
+      <Head><title>Privacy · Sika</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
       <PageShell>
         <Box>
           <Text as="h1" fontSize="2xl" fontWeight={800}>Privacy</Text>
@@ -45,7 +45,7 @@ export default function Privacy() {
 
         <Section title="Who runs this site">
           <Text>
-            Places nearby is run by {OPERATOR || '[name not added yet]'}. For questions about your data, or to ask
+            Sika is run by {OPERATOR || '[name not added yet]'}. For questions about your data, or to ask
             for a copy, a correction or deletion, write to{' '}
             {CONTACT ? <Link href={`mailto:${CONTACT}`} textDecoration="underline">{CONTACT}</Link> : '[contact not added yet]'}.
           </Text>

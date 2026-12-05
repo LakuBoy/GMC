@@ -12,7 +12,7 @@ export default function PageShell({ children, right }: { children: ReactNode; ri
     <Flex direction="column" minH="100dvh">
       <Flex as="header" align="center" justify="space-between" px={4} py={3} bg="surface" borderBottomWidth="1px" borderColor="line">
         <Button as={NextLink} href="/" leftIcon={<BiArrowBack />} variant="ghost" size="sm">
-          <Flex align="center" gap={2}><Logo size={20} /><Text fontWeight={800}>Places nearby</Text></Flex>
+          <Flex align="center" gap={2}><Logo size={20} /><Text fontWeight={800}>Sika</Text></Flex>
         </Button>
         <Flex gap={2} align="center"><ColorModeToggle size="sm" />{right}</Flex>
       </Flex>

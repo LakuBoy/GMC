@@ -232,7 +232,7 @@ export default function PlanPage() {
   return (
     <>
       <Head>
-        <title>Plan a trip · Places nearby</title>
+        <title>Plan a trip · Sika</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
       <PageShell>

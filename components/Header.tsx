@@ -80,7 +80,7 @@ export default function Header({ type, setType, onPick, onLocate, locating, floa
       >
         <Flex align="center" gap={2} pointerEvents="auto" display={floating ? 'none' : 'flex'}>
           <Logo />
-          <Text fontWeight={800} fontSize="lg" letterSpacing="-0.02em" whiteSpace="nowrap">Places nearby</Text>
+          <Text fontWeight={800} fontSize="lg" letterSpacing="-0.02em" whiteSpace="nowrap">Sika</Text>
         </Flex>
 
         <Flex gap={2} align="center" flex={{ lg: floating ? undefined : '1 1 260px' }} maxW={{ lg: floating ? undefined : '460px' }}>

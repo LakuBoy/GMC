@@ -52,7 +52,7 @@ export default function Account() {
 
   return (
     <>
-      <Head><title>Your account · Places nearby</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
+      <Head><title>Your account · Sika</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
       <PageShell>
         {status === 'loading' && <Spinner color="primary" alignSelf="center" />}
 

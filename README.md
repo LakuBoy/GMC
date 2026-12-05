@@ -1,4 +1,4 @@
-# Places nearby
+# Sika
 
 Find restaurants, hotels and attractions on a map. Built with Next.js (pages router), Chakra UI and
 Leaflet. Place data comes from OpenStreetMap; ratings, reviews and local facts come from our own
@@ -73,6 +73,14 @@ fit are left out. Missing information is shown as "Not confirmed".
 rules (`lib/trip.ts`) choose real places, skip those known to be closed at that time and keep stops near each
 other. Distances are straight lines, not travel times. A share link (`/plan?d=...&p=...`) holds only the start
 date and place ids, and opens without any AI. It uses the same setup and limits as Ask.
+
+## Fly mode
+
+_Planned: not built yet._
+
+A Map | Fly switch lets you fly an original character over the city, find places and open them. Guests fly
+with the standard character; signed-in visitors choose how theirs looks. The app opens in Map, and nothing
+for Fly mode downloads until you choose it.
 
 ## How it works
 
